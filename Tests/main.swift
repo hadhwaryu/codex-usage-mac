@@ -21,19 +21,17 @@ for used in [0, 3, 74] {
     precondition(Quota(usedPercent: used, windowDurationMins: nil, resetsAt: nil).menuWarning == nil)
 }
 
-let daily = Quota(usedPercent: 25, windowDurationMins: 1440, resetsAt: nil)
-let namedDaily = Quota(usedPercent: 30, windowDurationMins: 1440, resetsAt: nil, meter: "Other")
+let daily = Quota(usedPercent: 90, windowDurationMins: 1440, resetsAt: nil)
+let namedDaily = Quota(usedPercent: 95, windowDurationMins: 1440, resetsAt: nil, meter: "Other")
 var widgetUsage = snapshot
-precondition(WidgetPeriod.daily.quota(in: widgetUsage) == nil)
-precondition(WidgetPeriod.weekly.quota(in: widgetUsage) == weekly)
-widgetUsage.quotas.insert(contentsOf: [namedDaily, daily], at: 0)
-precondition(WidgetPeriod.daily.quota(in: widgetUsage) == daily)
-precondition(WidgetPeriod.daily.tokens(in: history, at: now) == 5)
-precondition(WidgetPeriod.weekly.tokens(in: history, at: now) == 35)
-precondition(WidgetPeriod.weekly.tokens(in: widgetUsage, at: now) == nil)
-let yesterday = UsageSnapshot.dayKey(dates[1])
-widgetUsage.buckets = [TokenBucket(startDate: yesterday, tokens: 42)]
-precondition(WidgetPeriod.daily.tokens(in: widgetUsage, at: now) == nil)
-precondition(WidgetPeriod.daily.latestEarlierDailyBucket(in: widgetUsage, at: now)?.tokens == 42)
-precondition(WidgetPeriod.weekly.latestEarlierDailyBucket(in: widgetUsage, at: now) == nil)
+precondition(widgetUsage.weeklyQuota == weekly)
+let namedWeekly = Quota(usedPercent: 99, windowDurationMins: 10080, resetsAt: nil, meter: "Other")
+widgetUsage.quotas = [namedWeekly, namedDaily, daily, hourly]
+precondition(widgetUsage.weeklyQuota == nil)
+widgetUsage.quotas.append(weekly)
+precondition(widgetUsage.weeklyQuota == weekly)
+precondition(widgetUsage.tokens(days: 7, ending: now) == nil)
+widgetUsage.buckets = [TokenBucket(startDate: UsageSnapshot.dayKey(dates[1]), tokens: 42)]
+precondition(widgetUsage.tokens(days: 1, ending: now) == nil)
+precondition(widgetUsage.tokens(days: 7, ending: now) == nil)
 print("Usage model checks passed")

@@ -55,12 +55,16 @@ struct UsageSnapshot: Codable {
 
     var tightest: Quota? { quotas.min { $0.remaining < $1.remaining } }
 
+    var weeklyQuota: Quota? {
+        quotas.filter { $0.meter == nil && $0.windowDurationMins == 10080 }.min { $0.remaining < $1.remaining }
+    }
+
     func isStale(since refresh: Date?, at now: Date) -> Bool {
         refresh.map { now.timeIntervalSince($0) >= 600 } ?? false
     }
 
-    func quotaIsStale(at now: Date) -> Bool {
-        isStale(since: quotaRefresh, at: now) || quotas.contains {
+    func quotaIsStale(at now: Date, for windows: [Quota]? = nil) -> Bool {
+        isStale(since: quotaRefresh, at: now) || (windows ?? quotas).contains {
             guard let reset = $0.reset, let quotaRefresh else { return false }
             return reset > quotaRefresh && reset <= now
         }
@@ -86,28 +90,5 @@ struct UsageSnapshot: Codable {
             total = sum
         }
         return total
-    }
-}
-
-enum WidgetPeriod: Int {
-    case daily = 1
-    case weekly = 7
-
-    var title: String { self == .daily ? "Daily" : "Weekly" }
-    var tokenLabel: String { self == .daily ? "Tokens today" : "Tokens · 7 days" }
-
-    func quota(in usage: UsageSnapshot) -> Quota? {
-        usage.quotas.first { $0.meter == nil && $0.windowDurationMins == rawValue * 1440 }
-    }
-
-    func latestEarlierDailyBucket(in usage: UsageSnapshot, at date: Date) -> TokenBucket? {
-        guard self == .daily else { return nil }
-        let today = UsageSnapshot.dayKey(date)
-        return usage.buckets.filter { $0.startDate < today && $0.tokens >= 0 }
-            .max { $0.startDate < $1.startDate }
-    }
-
-    func tokens(in usage: UsageSnapshot, at date: Date) -> Int64? {
-        usage.tokens(days: rawValue, ending: date)
     }
 }

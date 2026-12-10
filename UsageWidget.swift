@@ -10,14 +10,9 @@ struct UsageEntry: TimelineEntry {
 struct UsageTimeline: TimelineProvider {
     func placeholder(in context: Context) -> UsageEntry {
         let now = Date()
-        let daily = Quota(usedPercent: 36, windowDurationMins: 1440, resetsAt: now.addingTimeInterval(7200).timeIntervalSince1970)
         let weekly = Quota(usedPercent: 82, windowDurationMins: 10080, resetsAt: now.addingTimeInterval(86400).timeIntervalSince1970)
-        let buckets = (0..<7).compactMap { offset in
-            Calendar.current.date(byAdding: .day, value: -offset, to: now).map {
-                TokenBucket(startDate: UsageSnapshot.dayKey($0), tokens: 124_000)
-            }
-        }
-        let usage = UsageSnapshot(quotas: [daily, weekly], buckets: buckets,
+        let usage = UsageSnapshot(quotas: [weekly],
+                                  buckets: [TokenBucket(startDate: UsageSnapshot.dayKey(now), tokens: 124_000)],
                                   quotaRefresh: now, tokenRefresh: now, lastSuccess: now)
         return UsageEntry(date: now, usage: usage, preview: true)
     }
@@ -44,57 +39,53 @@ struct UsageTimeline: TimelineProvider {
 
 struct UsageWidgetView: View {
     let entry: UsageEntry
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let usage = entry.usage
+        let weekly = usage.weeklyQuota
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Codex usage").font(.headline)
                 Spacer(minLength: 0)
                 if entry.preview {
                     Text("Sample").font(.caption2).foregroundStyle(.secondary)
-                } else if usage.quotaIsStale(at: entry.date) {
+                } else if let weekly, usage.quotaIsStale(at: entry.date, for: [weekly]) {
                     Text("Stale").font(.caption2).foregroundStyle(.orange)
                 }
             }
-            HStack(alignment: .top, spacing: 6) {
-                periodColumn(.daily)
-                Divider()
-                periodColumn(.weekly)
-            }
-            .frame(maxHeight: .infinity)
+            quotaSlot("Weekly", quota: weekly)
+                .frame(maxHeight: .infinity, alignment: .center)
+            let count = usage.tokens(days: 1, ending: entry.date)?.formatted() ?? "Unavailable"
+            let stale = usage.isStale(since: usage.tokenRefresh, at: entry.date)
+            Text("Tokens today · \(count)\(stale ? " (stale)" : "")")
+                .font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
         }
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
-    private func periodColumn(_ period: WidgetPeriod) -> some View {
-        let quota = period.quota(in: entry.usage)
-        let count = period.tokens(in: entry.usage, at: entry.date)
-        let earlier = count == nil ? period.latestEarlierDailyBucket(in: entry.usage, at: entry.date) : nil
-        let tokensStale = entry.usage.isStale(since: entry.usage.tokenRefresh, at: entry.date)
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(period.title).font(.caption.weight(.semibold))
-            Text(quota.map { "\($0.remaining)%" } ?? "—")
-                .font(.title3.bold().monospacedDigit())
-                .foregroundStyle(quota?.tint ?? .secondary)
-            Text(quota == nil ? "No quota reported" : "Remaining")
-                .foregroundStyle(.secondary)
-            Text(quota?.resetText ?? "Reset unavailable")
-                .foregroundStyle(.secondary)
-                .lineLimit(3)
-            Spacer(minLength: 2)
-            Text(earlier.map { "Tokens · \(String($0.startDate.suffix(5)))" } ?? period.tokenLabel)
-                .foregroundStyle(.secondary)
-            Text((count ?? earlier?.tokens).map { "\($0.formatted())\(tokensStale ? " (stale)" : "")" } ?? "Unavailable")
-                .fontWeight(.semibold)
-                .monospacedDigit()
-                .lineLimit(1)
+    private func quotaSlot(_ title: String, quota: Quota?) -> some View {
+        VStack(spacing: 3) {
+            Text(title).font(.caption2.weight(.semibold))
+            if let quota {
+                QuotaBadge(quota: quota, diameter: 36, showsPercent: true)
+                if let warning = quota.menuWarning {
+                    Text(warning).foregroundStyle(QuotaBadge.statusColor(for: quota, in: colorScheme))
+                }
+                Text(quota.resetText).foregroundStyle(.secondary).lineLimit(3)
+            } else {
+                Text("Unavailable")
+                    .foregroundStyle(.secondary)
+                    .frame(height: 36)
+            }
         }
-        .font(.caption2)
-        .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .font(.system(size: 9))
+        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
+
 }
 
 @main
@@ -108,7 +99,7 @@ struct CodexUsageWidget: Widget {
             UsageWidgetView(entry: entry)
         }
         .configurationDisplayName("Codex Usage")
-        .description("Daily and weekly allowance, local reset times, and token totals.")
+        .description("Remaining Codex allowance, local reset times, and today’s tokens.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
