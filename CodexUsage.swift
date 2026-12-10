@@ -111,37 +111,39 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
     private func updateButton() {
         guard let button = item.button else { return }
-        if let quota = store.usage.tightest {
-            let stale = store.quotasFailed || store.usage.quotaIsStale(at: store.now)
+        if let quota = store.usage.weeklyQuota {
+            let stale = store.quotasFailed || store.usage.quotaIsStale(at: store.now, for: [quota])
             let status = [quota.menuWarning, stale ? "Stale" : nil].compactMap { $0 }.joined(separator: " · ")
             let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             let scheme: ColorScheme = dark ? .dark : .light
-            let renderer = ImageRenderer(content: MenuQuotaBadge(quota: quota)
+            let renderer = ImageRenderer(content: QuotaBadge(quota: quota)
                 .environment(\.colorScheme, scheme))
             renderer.scale = button.window?.backingScaleFactor ?? 2
-            let icon = renderer.nsImage
-            icon?.isTemplate = quota.menuWarning == nil
-            button.image = icon
+            button.image = renderer.nsImage
             button.title = status
-            if let warning = quota.menuWarning,
-               let warningColor = MenuQuotaBadge.warningColor(for: quota, in: scheme) {
+            if let warning = quota.menuWarning {
                 let title = NSMutableAttributedString(string: status)
                 title.addAttribute(.foregroundColor,
-                                   value: NSColor(warningColor),
+                                   value: NSColor(QuotaBadge.statusColor(for: quota, in: scheme)),
                                    range: NSRange(location: 0, length: warning.utf16.count))
                 button.attributedTitle = title
             }
             let description = ["Codex usage, \(quota.remaining)% \(quota.title)", status]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
+            button.toolTip = description
             if button.accessibilityLabel() != description {
                 button.setAccessibilityLabel(description)
                 NSLog("Codex Usage menu bar badge: %d, adjacent text: %@", quota.remaining, status)
             }
         } else {
-            let title = store.refreshing ? "Codex · Loading" : "Codex · Usage unavailable"
-            button.image = NSImage(systemSymbolName: "circle.dotted", accessibilityDescription: nil)
-            button.title = title
-            button.setAccessibilityLabel(title)
+            let description = store.refreshing ? "Loading weekly Codex quota" : "Weekly Codex quota unavailable"
+            button.image = nil
+            button.title = "Weekly —"
+            button.setAccessibilityLabel(description)
+            if button.toolTip != description {
+                NSLog("Codex Usage menu bar: %@", description)
+                button.toolTip = description
+            }
         }
     }
 
