@@ -1,16 +1,22 @@
 # Codex Usage for macOS
 
-A native macOS menu bar app and desktop widget for keeping track of your Codex allowance. See which quota is closest to running out, when it resets, and how many tokens you've used.
+See how much of your Codex allowance is left, when it resets, and how many tokens you've used. Codex Usage is a native macOS menu bar app with small and medium desktop widgets.
 
-## What it shows
+![Codex Usage menu bar badge in light and dark appearances, showing 97% remaining, Low at 18%, Critical at 10%, and a full 100% ring](codex-menu-badge-proof.png)
 
-- **Menu bar** · The quota window with the least allowance remaining, with warnings at 25% and 10% remaining.
-- **Popover** · All reported quota windows, local reset times, today's tokens, a rolling seven-day total when available, and the last successful refresh. Refresh manually or let the app check every two minutes while it runs.
-- **Desktop widget** · Small and medium layouts with remaining allowance, reset timing, and today's tokens. The menu bar app supplies the data and macOS controls when the widget redraws.
+*Illustration of the menu bar badge in light and dark appearances. The number inside the ring is the percentage of your allowance remaining.*
+
+## At a glance
+
+| Where | What you see |
+| --- | --- |
+| **Menu bar** | The ring shows the quota window with the least allowance remaining. **Low** appears at 25% or less and **Critical** at 10% or less. |
+| **Popover** | Click the badge to see all reported quota windows, their reset times in your local time zone, today's tokens, and a rolling seven-day token total when available. The popover also shows the last successful refresh and has a **Refresh** button. |
+| **Desktop widget** | Small and medium layouts show side-by-side **Daily** and **Weekly** columns with allowance, reset times, and token totals for today and the past seven days when available. |
 
 ## Build and run
 
-You'll need macOS 14 or later, Apple Command Line Tools with the macOS 14 SDK or newer, and a signed-in Codex CLI. The app uses the system Python 3 interpreter at `/usr/bin/python3`, supplied by Apple's developer tools.
+You'll need macOS 14 or later, Apple's Command Line Tools with the macOS 14 SDK or newer, and a signed-in Codex CLI. The app uses `/usr/bin/python3` from Apple's developer tools.
 
 ```sh
 git clone https://github.com/hadhwaryu/codex-usage-mac.git
@@ -19,13 +25,17 @@ bash build.sh
 open "build/Codex Usage.app"
 ```
 
-The build compiles for your Mac's architecture and ad hoc signs the app and widget. To add the widget, launch the app once, then right-click the desktop, select **Edit Widgets**, and search for **Codex Usage**. Keep the menu bar app running for fresh data.
+The build compiles for your Mac's architecture and ad hoc signs the app and widget.
 
-## How usage is collected
+### Add the desktop widget
 
-The app queries the signed-in Codex CLI's app server for quota windows and daily token buckets. It looks for the CLI on its PATH, at standard Homebrew locations, and inside the ChatGPT app bundle. If usage is unavailable, check that Codex is signed in and try a manual refresh.
+Launch the app at least once. Right-click your desktop, choose **Edit Widgets**, and search for **Codex Usage**. Pick the small or medium size and keep the menu bar app running so it can collect fresh data. macOS controls when the widget redraws. If today's token count is missing, the Daily column shows the latest earlier count with its date, when available.
 
-The app saves the latest usage snapshot to `~/Library/Application Support/Codex Usage Monitor/usage.json`. The sandboxed widget has read-only access to that file. Quota data is marked stale after ten minutes or after a reported reset passes. Missing token buckets are treated as unknown, so the seven-day total requires all seven daily buckets.
+## Where the numbers come from
+
+The app queries the signed-in Codex CLI's app server for quota windows and daily token counts. It looks for the CLI on its PATH, in standard Homebrew locations, and inside the ChatGPT app bundle. If you see **Usage unavailable**, check that Codex is signed in and click **Refresh** in the popover.
+
+The app checks every two minutes while it runs and saves the latest snapshot to `~/Library/Application Support/Codex Usage Monitor/usage.json`. The sandboxed widget reads that snapshot. Quota data is marked stale after ten minutes or once a reported reset passes. The seven-day token total appears when all seven daily counts are available.
 
 ## Run the model checks
 
@@ -34,4 +44,6 @@ swiftc UsageSnapshot.swift Tests/main.swift -o /tmp/codex-usage-tests
 /tmp/codex-usage-tests
 ```
 
-These checks cover quota ordering, warning thresholds, token aggregation, and stale data. This is an independent project.
+The checks cover quota ordering, warning thresholds, token aggregation, and stale data.
+
+Codex Usage for macOS is an independent project.

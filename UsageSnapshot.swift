@@ -22,11 +22,12 @@ struct Quota: Codable, Equatable {
         return meter.map { "\($0) · \(duration)" } ?? duration
     }
     var reset: Date? { resetsAt.map(Date.init(timeIntervalSince1970:)) }
-    var warning: String? {
-        if remaining <= 10 { return "Critical allowance" }
-        if remaining <= 25 { return "Low allowance" }
+    var menuWarning: String? {
+        if remaining <= 10 { return "Critical" }
+        if remaining <= 25 { return "Low" }
         return nil
     }
+    var warning: String? { menuWarning.map { "\($0) allowance" } }
 }
 
 struct TokenBucket: Codable {
@@ -85,5 +86,28 @@ struct UsageSnapshot: Codable {
             total = sum
         }
         return total
+    }
+}
+
+enum WidgetPeriod: Int {
+    case daily = 1
+    case weekly = 7
+
+    var title: String { self == .daily ? "Daily" : "Weekly" }
+    var tokenLabel: String { self == .daily ? "Tokens today" : "Tokens · 7 days" }
+
+    func quota(in usage: UsageSnapshot) -> Quota? {
+        usage.quotas.first { $0.meter == nil && $0.windowDurationMins == rawValue * 1440 }
+    }
+
+    func latestEarlierDailyBucket(in usage: UsageSnapshot, at date: Date) -> TokenBucket? {
+        guard self == .daily else { return nil }
+        let today = UsageSnapshot.dayKey(date)
+        return usage.buckets.filter { $0.startDate < today && $0.tokens >= 0 }
+            .max { $0.startDate < $1.startDate }
+    }
+
+    func tokens(in usage: UsageSnapshot, at date: Date) -> Int64? {
+        usage.tokens(days: rawValue, ending: date)
     }
 }

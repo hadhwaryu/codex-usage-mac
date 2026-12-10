@@ -111,22 +111,37 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
     private func updateButton() {
         guard let button = item.button else { return }
-        let title: String
         if let quota = store.usage.tightest {
             let stale = store.quotasFailed || store.usage.quotaIsStale(at: store.now)
-            title = "\(quota.remaining)% \(quota.title)" + (stale ? " · Stale" : "")
-            let renderer = ImageRenderer(content: QuotaRing(quota: quota, width: 2)
-                .frame(width: 14, height: 14))
+            let status = [quota.menuWarning, stale ? "Stale" : nil].compactMap { $0 }.joined(separator: " · ")
+            let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let scheme: ColorScheme = dark ? .dark : .light
+            let renderer = ImageRenderer(content: MenuQuotaBadge(quota: quota)
+                .environment(\.colorScheme, scheme))
             renderer.scale = button.window?.backingScaleFactor ?? 2
-            button.image = renderer.nsImage
+            let icon = renderer.nsImage
+            icon?.isTemplate = quota.menuWarning == nil
+            button.image = icon
+            button.title = status
+            if let warning = quota.menuWarning,
+               let warningColor = MenuQuotaBadge.warningColor(for: quota, in: scheme) {
+                let title = NSMutableAttributedString(string: status)
+                title.addAttribute(.foregroundColor,
+                                   value: NSColor(warningColor),
+                                   range: NSRange(location: 0, length: warning.utf16.count))
+                button.attributedTitle = title
+            }
+            let description = ["Codex usage, \(quota.remaining)% \(quota.title)", status]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+            if button.accessibilityLabel() != description {
+                button.setAccessibilityLabel(description)
+                NSLog("Codex Usage menu bar badge: %d, adjacent text: %@", quota.remaining, status)
+            }
         } else {
-            title = store.refreshing ? "Codex · Loading" : "Codex · Usage unavailable"
+            let title = store.refreshing ? "Codex · Loading" : "Codex · Usage unavailable"
             button.image = NSImage(systemSymbolName: "circle.dotted", accessibilityDescription: nil)
-        }
-        if button.title != title {
             button.title = title
-            button.setAccessibilityLabel("Codex usage, \(title)")
-            NSLog("Codex Usage menu bar updated: %@", button.title)
+            button.setAccessibilityLabel(title)
         }
     }
 
