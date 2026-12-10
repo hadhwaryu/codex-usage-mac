@@ -2,17 +2,13 @@
 
 See how much of your Codex allowance is left, when it resets, and how many tokens you've used. Codex Usage is a native macOS menu bar app with small and medium desktop widgets.
 
-![Codex Usage menu bar badge in light and dark appearances, showing 97% remaining, Low at 18%, Critical at 10%, and a full 100% ring](codex-menu-badge-proof.png)
-
-*Illustration of the menu bar badge in light and dark appearances. The number inside the ring is the percentage of your allowance remaining.*
-
 ## At a glance
 
 | Where | What you see |
 | --- | --- |
-| **Menu bar** | The ring shows the quota window with the least allowance remaining. **Low** appears at 25% or less and **Critical** at 10% or less. |
+| **Menu bar** | The ring and number show weekly allowance remaining in green above 25%, orange from 10% through 25%, and red below 10%. |
 | **Popover** | Click the badge to see all reported quota windows, their reset times in your local time zone, today's tokens, and a rolling seven-day token total when available. The popover also shows the last successful refresh and has a **Refresh** button. |
-| **Desktop widget** | Small and medium layouts show side-by-side **Daily** and **Weekly** columns with allowance, reset times, and token totals for today and the past seven days when available. |
+| **Desktop widget** | Small and medium layouts show weekly allowance remaining, the local reset time, and the past seven days of tokens when available. |
 
 ## Build and run
 
@@ -35,7 +31,7 @@ Launch the app at least once. Right-click your desktop, choose **Edit Widgets**,
 
 The app queries the signed-in Codex CLI's app server for quota windows and daily token counts. It looks for the CLI on its PATH, in standard Homebrew locations, and inside the ChatGPT app bundle. If you see **Usage unavailable**, check that Codex is signed in and click **Refresh** in the popover.
 
-The app checks every two minutes while it runs and saves the latest snapshot to `~/Library/Application Support/Codex Usage Monitor/usage.json`. The sandboxed widget reads that snapshot. Quota data is marked stale after ten minutes or once a reported reset passes. The seven-day token total appears when all seven daily counts are available.
+The app checks every two minutes while it runs and saves the latest snapshot to `~/Library/Application Support/Codex Usage Monitor/usage.json`. The sandboxed widget reads that snapshot. A quota is marked stale after ten minutes or once its reported reset passes. The seven-day token total appears when all seven daily counts are available.
 
 ## Run the model checks
 
