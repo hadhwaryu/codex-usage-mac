@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+build_dir="${1:-$PWD/build}"
+app="$build_dir/Codex Usage.app"
+mac="$app/Contents/MacOS"
+resources="$app/Contents/Resources"
+mkdir -p "$mac" "$resources" "$build_dir/modules"
+cp App-Info.plist "$app/Contents/Info.plist"
+cp check-usage.py "$resources/"
+arch="$(uname -m)"
+swiftc -target "$arch-apple-macos14.0" -module-cache-path "$build_dir/modules" \
+    UsageSnapshot.swift QuotaRing.swift CodexUsage.swift -o "$mac/CodexUsage"
+widget="$app/Contents/PlugIns/CodexUsageWidget.appex"
+mkdir -p "$widget/Contents/MacOS"
+cp Widget-Info.plist "$widget/Contents/Info.plist"
+swiftc -target "$arch-apple-macos14.0" -module-cache-path "$build_dir/modules" \
+    -application-extension -parse-as-library -Xlinker -e -Xlinker _NSExtensionMain \
+    UsageSnapshot.swift QuotaRing.swift UsageWidget.swift \
+    -o "$widget/Contents/MacOS/CodexUsageWidget"
+codesign --force --sign - --entitlements Widget.entitlements "$widget"
+codesign --force --sign - "$app"
+codesign --verify --deep --strict "$app"
+printf '%s\n' "$app"
