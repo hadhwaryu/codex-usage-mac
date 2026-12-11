@@ -2,11 +2,11 @@
 
 Track your weekly Codex allowance from the macOS menu bar or desktop. Both surfaces show the percentage remaining in a colored ring. Click the menu bar badge for more detail or check the widget for the reset time and seven-day token total.
 
-[Build and run](#build-and-run) · [Add the widget](#add-the-desktop-widget) · [Understand the colors](#low-and-critical-allowance)
+[Build and run](#build-and-run) · [Add the widget](#add-the-desktop-widget) · [Allowance colors](#low-and-critical-allowance) · [Token totals](#how-to-read-token-totals)
 
-![Three small Codex Usage widgets showing green at 96%, orange at 18%, and red at 7%, with reset time and seven-day tokens below.](docs/images/widget-quota-colors.png)
+![Small Codex Usage widget with a green 96% allowance ring, reset date and time, and a seven-day token figure of 19.5M.](docs/images/widget-compact-tokens.png)
 
-*Rendered from the widget using sample allowance, reset, and token values.*
+*Small widget rendered with sample data. The green ring shows weekly allowance remaining. The token count has its own line below the reset time.*
 
 ## Where it shows up
 
@@ -31,7 +31,11 @@ Last successful refresh     Dec 10 at 11:57 AM
 
 ### Low and critical allowance
 
-The filled arc and the number both show how much weekly allowance remains. The menu bar and desktop widget use the same thresholds.
+The filled arc and the percentage both show how much weekly allowance remains. The menu bar and desktop widget use the same thresholds.
+
+![Sample widgets with a green ring at 96%, an orange ring at 18%, and a red ring at 7%.](docs/images/widget-quota-colors.png)
+
+*Sample layouts showing all three allowance colors.*
 
 | Weekly allowance left | Ring and number | Example |
 | --- | --- | --- |
@@ -40,6 +44,26 @@ The filled arc and the number both show how much weekly allowance remains. The m
 | 0%–9% | Red | **7** |
 
 The low-water mark is **25% remaining** and the critical range starts **below 10%**. There is no settings control for these cutoffs. To customize a local build, update the threshold checks in [UsageSnapshot.swift](UsageSnapshot.swift) and the matching popover tint checks in [QuotaRing.swift](QuotaRing.swift), then rebuild and relaunch the app.
+
+## How to read token totals
+
+The widget abbreviates large token counts. Open the menu bar popover for the exact number.
+
+| Widget | Exact count in the popover |
+| --- | ---: |
+| **1.2K** | 1,200 |
+| **19.5M** | 19,513,601 |
+| **1.5B** | 1,500,000,000 |
+
+The seven-day window includes today. When some days are missing, the widget and popover add the counts Codex returned and show the coverage, such as **3 of 7 days reported**.
+
+```mermaid
+flowchart TD
+    Window["Past seven days, including today"] --> Coverage{"How many days did Codex report?"}
+    Coverage -->|7 days| Full["Show the full total"]
+    Coverage -->|1 to 6 days| Partial["Show the subtotal and days reported"]
+    Coverage -->|0 days| Missing["Show Unavailable"]
+```
 
 ## Build and run
 
@@ -62,11 +86,12 @@ Launch the app at least once. Right-click your desktop, choose **Edit Widgets**,
 
 ```mermaid
 flowchart TD
-    CLI["Signed-in Codex CLI"] -->|Quota windows and daily token counts| App["Codex Usage menu bar app"]
-    App --> Badge["Menu bar ring and popover"]
-    App -->|Saves latest successful data| Cache["Local usage snapshot"]
-    Cache --> Widget["Small or medium desktop widget"]
-    App -->|Requests timeline reload| Widget
+    CLI["Signed-in Codex CLI"] -->|Quota windows and daily counts| App["Codex Usage"]
+    App --> Menu["Menu bar and popover"]
+    App -->|Saves latest successful values| Cache["Local snapshot"]
+    App -.->|Requests a redraw| WidgetKit["macOS WidgetKit"]
+    WidgetKit -->|Schedules timeline updates| Widget["Desktop widget"]
+    Cache -->|Read-only| Widget
 ```
 
 1. The app queries the Codex CLI on launch and every two minutes while running. You can also refresh from the popover.
@@ -81,7 +106,7 @@ The snapshot contains reported quota windows, token counts, and refresh times. I
 | --- | --- |
 | **Allowance unavailable** | The widget has no reported weekly allowance. Open the menu bar badge and refresh. If allowance data is still missing, check that the Codex CLI is signed in. The app looks on its PATH, in standard Homebrew locations, and inside the ChatGPT app bundle. |
 | **Quota data is stale** | The last quota refresh was at least ten minutes ago or the reported reset passed after that refresh. Keep the menu bar app running and refresh it from the popover. macOS schedules the widget redraw. |
-| **7-day tokens · Unavailable** | The rolling total needs a token count for each of the seven days including today. Weekly allowance can still be visible while token history is incomplete. |
+| **7-day tokens · Unavailable** | Codex returned no usable token counts during the seven-day window. Refresh from the popover to check for new data. |
 
 ## Run the model checks
 
