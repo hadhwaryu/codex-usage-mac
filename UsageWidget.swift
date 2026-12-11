@@ -69,25 +69,32 @@ struct UsageWidgetView: View {
         return VStack(alignment: .leading, spacing: 3) {
             Text("Weekly allowance").font(.caption.weight(.semibold))
             if let quota {
-                Text("\(quota.remaining)% remaining")
-                    .font((family == .systemSmall ? Font.title3 : .title2).bold().monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(quota.resetText)
+                HStack(spacing: 6) {
+                    QuotaBadge(quota: quota, diameter: family == .systemSmall ? 38 : 48, showsPercent: true)
+                        .accessibilityLabel("\(quota.remaining)% remaining")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Remaining")
+                        if let reset = quota.reset {
+                            Text("Resets \(reset.formatted(.dateTime.month(.abbreviated).day()))")
+                            Text(reset.formatted(date: .omitted, time: .shortened))
+                        } else {
+                            Text("Reset time unavailable")
+                        }
+                        if quotaStale {
+                            Text("Quota data is stale")
+                        }
+                    }
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if quotaStale {
-                    Text("Quota data is stale").foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.8)
                 }
             } else {
                 Text("Allowance unavailable").foregroundStyle(.secondary)
             }
             Spacer(minLength: 2)
-            Text("Tokens · Past 7 days").foregroundStyle(.secondary)
-            Text(count.map { "\($0.formatted())\(tokensStale ? " (stale)" : "")" } ?? "Unavailable")
-                .fontWeight(.semibold)
+            let formattedTokens = count.map { "\($0.formatted())\(tokensStale ? " (stale)" : "")" } ?? "Unavailable"
+            Text("7-day tokens · \(formattedTokens)")
                 .monospacedDigit()
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.75)
         }
         .font(.caption2)

@@ -30,8 +30,10 @@ struct QuotaRing: View {
     }
 }
 
-struct MenuQuotaBadge: View {
+struct QuotaBadge: View {
     let quota: Quota
+    var diameter: CGFloat = 20
+    var showsPercent = false
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -53,21 +55,27 @@ struct MenuQuotaBadge: View {
     }
 
     var body: some View {
+        let strokeWidth = diameter / 16
+        let number = quota.remaining.formatted(.number.grouping(.never))
+        let fontScale = showsPercent ? 0.32 : quota.remaining == 100 ? 0.35 : 0.45
         Circle()
-            .strokeBorder(color.opacity(quota.remaining == 0 ? 1 : 0.3), lineWidth: 1.25)
+            .strokeBorder(color.opacity(quota.remaining == 0 ? 1 : 0.3), lineWidth: strokeWidth)
             .overlay {
                 Circle()
                     .trim(from: 0, to: CGFloat(quota.remaining) / 100)
-                    .stroke(color, style: StrokeStyle(lineWidth: 1.25, lineCap: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .padding(0.625)
+                    .padding(strokeWidth / 2)
             }
             .overlay {
-                Text(quota.remaining.formatted(.number.grouping(.never)))
-                    .font(.system(size: quota.remaining == 100 ? 7 : 9, weight: .semibold))
+                Text(number + (showsPercent ? "%" : ""))
+                    .font(.system(size: diameter * fontScale, weight: .semibold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(diameter / 12)
                     .foregroundStyle(color)
             }
-            .frame(width: 20, height: 20)
+            .frame(width: diameter, height: diameter)
     }
 }
