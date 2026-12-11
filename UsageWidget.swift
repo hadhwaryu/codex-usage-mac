@@ -64,7 +64,7 @@ struct UsageWidgetView: View {
         let usage = entry.usage
         let quota = usage.weeklyQuota
         let count = usage.tokens(days: 7, ending: entry.date)
-        let quotaStale = quota.map { usage.quotaIsStale(at: entry.date, for: $0) } ?? false
+        let quotaStale = quota.map { usage.quotaIsStale(at: entry.date, for: [$0]) } ?? false
         let tokensStale = usage.isStale(since: usage.tokenRefresh, at: entry.date)
         return VStack(alignment: .leading, spacing: 3) {
             Text("Weekly allowance").font(.caption.weight(.semibold))

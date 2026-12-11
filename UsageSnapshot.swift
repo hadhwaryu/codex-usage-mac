@@ -56,22 +56,18 @@ struct UsageSnapshot: Codable {
     var tightest: Quota? { quotas.min { $0.remaining < $1.remaining } }
 
     var weeklyQuota: Quota? {
-        quotas.first { $0.meter == nil && $0.windowDurationMins == 10080 }
+        quotas.filter { $0.meter == nil && $0.windowDurationMins == 10080 }.min { $0.remaining < $1.remaining }
     }
 
     func isStale(since refresh: Date?, at now: Date) -> Bool {
         refresh.map { now.timeIntervalSince($0) >= 600 } ?? false
     }
 
-    func quotaIsStale(at now: Date) -> Bool {
-        isStale(since: quotaRefresh, at: now) || quotas.contains { quotaIsStale(at: now, for: $0) }
-    }
-
-    func quotaIsStale(at now: Date, for quota: Quota) -> Bool {
-        guard let quotaRefresh else { return false }
-        if isStale(since: quotaRefresh, at: now) { return true }
-        guard let reset = quota.reset else { return false }
-        return reset > quotaRefresh && reset <= now
+    func quotaIsStale(at now: Date, for windows: [Quota]? = nil) -> Bool {
+        isStale(since: quotaRefresh, at: now) || (windows ?? quotas).contains {
+            guard let reset = $0.reset, let quotaRefresh else { return false }
+            return reset > quotaRefresh && reset <= now
+        }
     }
 
     static func dayKey(_ date: Date) -> String {

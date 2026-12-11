@@ -27,7 +27,13 @@ let namedWeekly = Quota(usedPercent: 95, windowDurationMins: 10080, resetsAt: ni
 precondition(snapshot.weeklyQuota == weekly)
 precondition(UsageSnapshot(quotas: [namedWeekly, hourly, weekly]).weeklyQuota == weekly)
 precondition(UsageSnapshot(quotas: [namedWeekly, hourly]).weeklyQuota == nil)
+let lowerWeekly = Quota(usedPercent: 90, windowDurationMins: 10080, resetsAt: nil)
+precondition(UsageSnapshot(quotas: [weekly, lowerWeekly]).weeklyQuota == lowerWeekly)
 precondition(snapshot.tokens(days: 7, ending: now) == nil)
+var incompleteWeek = snapshot
+incompleteWeek.buckets = [TokenBucket(startDate: UsageSnapshot.dayKey(dates[1]), tokens: 42)]
+precondition(incompleteWeek.tokens(days: 1, ending: now) == nil)
+precondition(incompleteWeek.tokens(days: 7, ending: now) == nil)
 let freshDaily = Quota(usedPercent: 10, windowDurationMins: 1440,
                        resetsAt: now.addingTimeInterval(60).timeIntervalSince1970)
 let resetWeekly = Quota(usedPercent: 50, windowDurationMins: 10080,
@@ -35,7 +41,7 @@ let resetWeekly = Quota(usedPercent: 50, windowDurationMins: 10080,
 let freshness = UsageSnapshot(quotas: [freshDaily, resetWeekly], quotaRefresh: now)
 let afterWeeklyReset = now.addingTimeInterval(20)
 precondition(freshness.quotaIsStale(at: afterWeeklyReset))
-precondition(!freshness.quotaIsStale(at: afterWeeklyReset, for: freshDaily))
-precondition(freshness.quotaIsStale(at: afterWeeklyReset, for: resetWeekly))
-precondition(freshness.quotaIsStale(at: now.addingTimeInterval(600), for: freshDaily))
+precondition(!freshness.quotaIsStale(at: afterWeeklyReset, for: [freshDaily]))
+precondition(freshness.quotaIsStale(at: afterWeeklyReset, for: [resetWeekly]))
+precondition(freshness.quotaIsStale(at: now.addingTimeInterval(600), for: [freshDaily]))
 print("Usage model checks passed")
