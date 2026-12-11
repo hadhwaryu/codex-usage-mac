@@ -79,16 +79,25 @@ struct UsageSnapshot: Codable {
     }
 
     func tokens(days: Int, ending now: Date) -> Int64? {
+        guard let summary = reportedTokens(days: days, ending: now),
+              summary.reportedDays == days else { return nil }
+        return summary.total
+    }
+
+    func reportedTokens(days: Int, ending now: Date) -> (total: Int64, reportedDays: Int)? {
+        guard days > 0 else { return nil }
         let byDay = Dictionary(buckets.map { ($0.startDate, $0.tokens) }, uniquingKeysWith: { _, latest in latest })
         let calendar = Calendar(identifier: .gregorian)
         var total: Int64 = 0
+        var reportedDays = 0
         for offset in 0..<days {
             guard let date = calendar.date(byAdding: .day, value: -offset, to: now),
-                  let count = byDay[Self.dayKey(date)], count >= 0 else { return nil }
+                  let count = byDay[Self.dayKey(date)], count >= 0 else { continue }
             let (sum, overflow) = total.addingReportingOverflow(count)
             guard !overflow else { return nil }
             total = sum
+            reportedDays += 1
         }
-        return total
+        return reportedDays > 0 ? (total, reportedDays) : nil
     }
 }

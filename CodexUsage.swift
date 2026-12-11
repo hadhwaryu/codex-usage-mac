@@ -181,8 +181,14 @@ private struct UsageDetail: View {
                     }
                     Divider()
                     LabeledContent("Tokens today", value: usage.tokens(days: 1, ending: now)?.formatted() ?? "Unavailable")
-                    if let total = usage.tokens(days: 7, ending: now) {
-                        LabeledContent("Last 7 days", value: total.formatted())
+                    if let summary = usage.reportedTokens(days: 7, ending: now) {
+                        LabeledContent("Last 7 days", value: summary.total.formatted())
+                        if summary.reportedDays < 7 {
+                            Text("\(summary.reportedDays) of 7 days reported")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        LabeledContent("Last 7 days", value: "Unavailable")
                     }
                     if usage.tokenRefresh != nil,
                        store.tokensFailed || usage.isStale(since: usage.tokenRefresh, at: now) {

@@ -44,4 +44,19 @@ precondition(freshness.quotaIsStale(at: afterWeeklyReset))
 precondition(!freshness.quotaIsStale(at: afterWeeklyReset, for: [freshDaily]))
 precondition(freshness.quotaIsStale(at: afterWeeklyReset, for: [resetWeekly]))
 precondition(freshness.quotaIsStale(at: now.addingTimeInterval(600), for: [freshDaily]))
+precondition(snapshot.reportedTokens(days: 7, ending: now) == nil)
+precondition(incompleteWeek.reportedTokens(days: 7, ending: now)?.total == 42)
+precondition(incompleteWeek.reportedTokens(days: 7, ending: now)?.reportedDays == 1)
+precondition(history.reportedTokens(days: 7, ending: now)?.reportedDays == 7)
+
+var sparseWeek = snapshot
+sparseWeek.buckets = [
+    TokenBucket(startDate: UsageSnapshot.dayKey(dates[1]), tokens: 99),
+    TokenBucket(startDate: UsageSnapshot.dayKey(dates[1]), tokens: 0),
+    TokenBucket(startDate: UsageSnapshot.dayKey(dates[2]), tokens: 15),
+    TokenBucket(startDate: UsageSnapshot.dayKey(dates[3]), tokens: -1),
+    TokenBucket(startDate: UsageSnapshot.dayKey(Calendar.current.date(byAdding: .day, value: -7, to: now)!), tokens: 1000),
+]
+precondition(sparseWeek.reportedTokens(days: 7, ending: now)?.total == 15)
+precondition(sparseWeek.reportedTokens(days: 7, ending: now)?.reportedDays == 2)
 print("Usage model checks passed")

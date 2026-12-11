@@ -63,7 +63,7 @@ struct UsageWidgetView: View {
     private var weeklyDetails: some View {
         let usage = entry.usage
         let quota = usage.weeklyQuota
-        let count = usage.tokens(days: 7, ending: entry.date)
+        let summary = usage.reportedTokens(days: 7, ending: entry.date)
         let quotaStale = quota.map { usage.quotaIsStale(at: entry.date, for: [$0]) } ?? false
         let tokensStale = usage.isStale(since: usage.tokenRefresh, at: entry.date)
         return VStack(alignment: .leading, spacing: 3) {
@@ -91,11 +91,25 @@ struct UsageWidgetView: View {
                 Text("Allowance unavailable").foregroundStyle(.secondary)
             }
             Spacer(minLength: 2)
-            let formattedTokens = count.map { "\($0.formatted())\(tokensStale ? " (stale)" : "")" } ?? "Unavailable"
-            Text("7-day tokens · \(formattedTokens)")
-                .monospacedDigit()
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
+            if let summary {
+                let compactTotal = summary.total.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("7-day tokens · \(compactTotal)")
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .accessibilityLabel("7-day tokens, \(summary.total.formatted())")
+                    if summary.reportedDays < 7 || tokensStale {
+                        let coverage = summary.reportedDays < 7 ? "\(summary.reportedDays) of 7 days reported" : nil
+                        Text([coverage, tokensStale ? "Stale" : nil].compactMap { $0 }.joined(separator: " · "))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("7-day tokens · Unavailable").foregroundStyle(.secondary)
+            }
         }
         .font(.caption2)
     }
