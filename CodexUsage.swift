@@ -115,7 +115,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             let stale = store.quotasFailed || store.usage.quotaIsStale(at: store.now, for: [quota])
             let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             let scheme: ColorScheme = dark ? .dark : .light
-            let renderer = ImageRenderer(content: MenuQuotaBadge(quota: quota)
+            let renderer = ImageRenderer(content: QuotaBadge(quota: quota)
                 .environment(\.colorScheme, scheme))
             renderer.scale = button.window?.backingScaleFactor ?? 2
             let icon = renderer.nsImage

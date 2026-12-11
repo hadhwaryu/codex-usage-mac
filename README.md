@@ -40,7 +40,7 @@ Last successful refresh     Dec 10 at 11:57 AM
 
 ### Low and critical allowance
 
-The menu bar ring and its number use the same color. The filled arc shows how much weekly allowance remains.
+The menu bar and widget both use a colored ring with matching digits. The filled arc shows how much weekly allowance remains.
 
 ```text
 100% ───────────────────── 26%   25% ─────── 10%   9% ────── 0%
