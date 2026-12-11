@@ -23,7 +23,7 @@ struct Quota: Codable, Equatable {
     }
     var reset: Date? { resetsAt.map(Date.init(timeIntervalSince1970:)) }
     var menuWarning: String? {
-        if remaining <= 10 { return "Critical" }
+        if remaining < 10 { return "Critical" }
         if remaining <= 25 { return "Low" }
         return nil
     }
